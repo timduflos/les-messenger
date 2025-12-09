@@ -2,7 +2,10 @@ from datetime import datetime
 import json
 
 with open('server.json') as file:
-   server = json.loads(file)
+   server = json.load(file)
+
+class User:
+   def __
 
 def save_server():
    with open('server.json') as file:
@@ -14,6 +17,7 @@ def f():
    print('G.Groupes')
    print('x. Leave')
    print('m.messages')
+   print('s.sendmessage')
    choice = input('Select an option: ')
    if choice == 'x':
     print('Bye!')
@@ -28,7 +32,9 @@ def f():
         choice = input('Select an option: ')
         if choice == 'r':
          f()
-    
+   elif choice == 's':
+      sendmessage()
+      
    else:
         print('Unknown option:', choice)
 
@@ -68,6 +74,25 @@ def affichergroupe():
       save_server()
       f()
 
-         
-f()
+def findid(x):
+    n=error
+    for i in range (len(server['channels'])):
+      if server['channels'][i]['name']==x:
+         n==server['channels'][i]['id']
+    return n
 
+
+def sendmessage():
+    for i in range (len(server['channels'])):
+       print(server['channels'][i]['name'])
+    choice = input('Select an option: ')
+    mess = input('tap a message')
+    uid = input('your id')
+    chid = findid(choice)
+    id=len(server['messages'])+1
+    server['messages'].append({"id":id,"reception_date":'choix de date',"sender_id":uid
+                     ,"channel":chid
+                    ,"content":mess})
+
+    
+f()
