@@ -1,11 +1,15 @@
 from datetime import datetime
 import json
+import requests
 
 class Users:
    def __init__(self, id:int, name: str):
       self.id = id
       self.name  = name
-   
+   def __repr__(self)-> str:
+      return self.name
+
+
 class Channels:
    def __init__(self, id:int, name: str):
       self.id = id
@@ -19,7 +23,28 @@ class Messages:
       self.channel = channel
       self.content = content 
 
+class RemoteStorage:
+   def __init__(self, url: str):
+      self.url = url
 
+
+   def get_users(self)->list[Users]:
+      response = requests.get(self.url+"/users")
+      mes_dictionnaires= response.json()
+      listUsers:list[Users]=[]
+      for dico in mes_dictionnaires:
+         user_object= Users(dico['id'],dico['name'] )
+         listUsers.append(user_object)
+      return listUsers
+   
+   def create_users(self, username:str):
+      repsonse = requests.post(self.url+ "/users/create",json= {'name':username}) 
+      dico = repsonse.json()
+      return dico['id']
+
+
+         
+storage=RemoteStorage("https://groupe5-python-mines.fr")
 
 with open('server.json') as file:
    server = json.load(file)
@@ -35,6 +60,7 @@ def sauvegarderjson():
    dico_user_list:list[dict]=[]
    for user in server['users']:
       dico_user_list.append({'name':user.name, 'id':user.id})
+
    server2['users']=dico_user_list
    dico_channel_list:list[dict]=[]
    for channel in server['channels']:
@@ -83,19 +109,17 @@ def f():
 
 
 def afficherusers():
-    for i in range (len(server['users'])):
-        print(server['users'][i])
-        print(server['users'][i].name, server['users'][i].id)
+    users= storage.get_users()
+    for user in users:
+        print(user.name, user.id)
     print('r.retourmenu')
     print('aj.ajouter un uttilisateur')
     choice = input('Select an option: ')
     if choice == 'r':
         f()
     elif choice == 'aj':
-        nom=input('nom du user')
-        newid= len(server['users'])+1
-        server['users'].append({'id':newid , 'name':nom})
-        save_server()
+        username = input('nom du user')
+        new_utt=storage.create_users(username)
         f()
 
 def affichergroupe():
@@ -114,11 +138,10 @@ def affichergroupe():
       for i in range(nb+1):
          x=input('id uttilisateur')
          server['channels'][-1].member_ids.append(x)
-      save_server()
       f()
 
 def findid(x):
-    n=error
+    n=-1
     for i in range (len(server['channels'])):
       if server['channels'][i].name==x:
          n==server['channels'][i].id
@@ -139,3 +162,9 @@ def sendmessage():
 
     
 f()
+
+
+   
+
+
+
