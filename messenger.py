@@ -2,6 +2,13 @@ from datetime import datetime
 import json
 import requests
 
+def max(L):
+   m = L[0]
+   for l in L:
+      if l>m:
+         m=l 
+   return m
+
 class Users:
    def __init__(self, id:int, name: str):
       self.id = id
@@ -43,38 +50,56 @@ class RemoteStorage:
       return dico['id']
 
 
+
+
+
+class LocalStorage:
+   def __init__(self, chemin:str):
+      self.chemin = chemin 
+      self.users:list[Users]= []
+      self.ouvrirjson()
+
+   def ouvrirjson(self):
+      with open(self.chemin) as file:
+         server = json.load(file)
+         self.users=[]
+         for user_dict in server['users']:
+            user_object= Users(user_dict['id'],user_dict['name'] )
+            self.users.append(user_object)
          
+
+
+   def sauvegarderjson(self):
+      server2={}
+      dico_user_list:list[dict]=[]
+      for user in self.users:
+         dico_user_list.append({'name':user.name, 'id':user.id})
+
+      server2['users']=dico_user_list
+      dico_channel_list:list[dict]=[]
+      for channel in server['channels']:
+         dico_channel_list.append({'name':channel.name, 'id':channel.id, 'member_ids':channel.member_ids})
+      server2['channels']=dico_channel_list
+      dico_message_list:list[dict]=[]
+      for message in server['messages']:
+         dico_message_list.append({'reception_date':message.reception_date, 'id':message.id, 'sender_id':message.sender_id, 'channel':message.channel, 'content':message.content })
+      server2['messages']=dico_message_list
+      with open('server.json', 'w') as fichier:
+         json.dump(server2, fichier, indent=4)
+
+   def get_users(self)->list[Users]:
+     return self.users
+   
+   def create_users(self,username:str):
+      mes_dictionnaires= self.users
+      L_id =[mes_dictionnaires[i]['id'] for i in range(len(mes_dictionnaires)+1)]
+      return max(L_id)+1
+   
+
+
+
+storage=LocalStorage('server.json')
 storage=RemoteStorage("https://groupe5-python-mines.fr")
-
-with open('server.json') as file:
-   server = json.load(file)
-   userslist=[]
-   for user_dict in server['users']:
-      user_object= Users(user_dict['id'],user_dict['name'] )
-      userslist.append(user_object)
-   server['users'] = userslist
-
-
-def sauvegarderjson():
-   server2={}
-   dico_user_list:list[dict]=[]
-   for user in server['users']:
-      dico_user_list.append({'name':user.name, 'id':user.id})
-
-   server2['users']=dico_user_list
-   dico_channel_list:list[dict]=[]
-   for channel in server['channels']:
-      dico_channel_list.append({'name':channel.name, 'id':channel.id, 'member_ids':channel.member_ids})
-   server2['channels']=dico_channel_list
-   dico_message_list:list[dict]=[]
-   for message in server['messages']:
-      dico_message_list.append({'reception_date':message.reception_date, 'id':message.id, 'sender_id':message.sender_id, 'channel':message.channel, 'content':message.content })
-   server2['messages']=dico_message_list
-   with open('server.json', 'w') as fichier:
-      json.dump(server2, fichier, indent=4)
-
-
-
 
 def save_server():
    with open('server.json') as file:
@@ -122,6 +147,8 @@ def afficherusers():
         new_utt=storage.create_users(username)
         f()
 
+
+
 def affichergroupe():
    for i in range (len(server['channels'])):
         print(server['channels'][i].name, server['channels'][i].member_ids)
@@ -164,7 +191,8 @@ def sendmessage():
 f()
 
 
-   
+if "--help" in arguments:
+   print("ce code permet d'interagir avec d'autres uttilisateurs en local ou en distantiel")
 
 
 
