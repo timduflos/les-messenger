@@ -1,11 +1,54 @@
 from datetime import datetime
 import json
 
+class Users:
+   def __init__(self, id:int, name: str):
+      self.id = id
+      self.name  = name
+   
+class Channels:
+   def __init__(self, id:int, name: str):
+      self.id = id
+      self.name = name
+
+class Messages:
+   def __init__(self, id:int, reception_date:int, sender_id:int, channel:int, content:str):
+      self.id = id
+      self.reception_date = reception_date
+      self.sender_id = sender_id
+      self.channel = channel
+      self.content = content 
+
+
+
 with open('server.json') as file:
    server = json.load(file)
+   userslist=[]
+   for user_dict in server['users']:
+      user_object= Users(user_dict['id'],user_dict['name'] )
+      userslist.append(user_object)
+   server['users'] = userslist
 
-class User:
-   def __
+
+def sauvegarderjson():
+   server2={}
+   dico_user_list:list[dict]=[]
+   for user in server['users']:
+      dico_user_list.append({'name':user.name, 'id':user.id})
+   server2['users']=dico_user_list
+   dico_channel_list:list[dict]=[]
+   for channel in server['channels']:
+      dico_channel_list.append({'name':channel.name, 'id':channel.id, 'member_ids':channel.member_ids})
+   server2['channels']=dico_channel_list
+   dico_message_list:list[dict]=[]
+   for message in server['messages']:
+      dico_message_list.append({'reception_date':message.reception_date, 'id':message.id, 'sender_id':message.sender_id, 'channel':message.channel, 'content':message.content })
+   server2['messages']=dico_message_list
+   with open('server.json', 'w') as fichier:
+      json.dump(server2, fichier, indent=4)
+
+
+
 
 def save_server():
    with open('server.json') as file:
@@ -42,7 +85,7 @@ def f():
 def afficherusers():
     for i in range (len(server['users'])):
         print(server['users'][i])
-        print(server['users'][i]['name'],server['users'][i]['id'])
+        print(server['users'][i].name, server['users'][i].id)
     print('r.retourmenu')
     print('aj.ajouter un uttilisateur')
     choice = input('Select an option: ')
@@ -57,7 +100,7 @@ def afficherusers():
 
 def affichergroupe():
    for i in range (len(server['channels'])):
-        print(server['channels'][i]['name'],server['channels'][i]['member_ids'])
+        print(server['channels'][i].name, server['channels'][i].member_ids)
    print('r.retourmenu')
    print('ajg.ajoutergroupe')
    choice = input('Select an option: ')
@@ -70,15 +113,15 @@ def affichergroupe():
       nb=int(input('nombre de personnes dans le groupe'))
       for i in range(nb+1):
          x=input('id uttilisateur')
-         server['channels'][-1]['member_ids'].append(x)
+         server['channels'][-1].member_ids.append(x)
       save_server()
       f()
 
 def findid(x):
     n=error
     for i in range (len(server['channels'])):
-      if server['channels'][i]['name']==x:
-         n==server['channels'][i]['id']
+      if server['channels'][i].name==x:
+         n==server['channels'][i].id
     return n
 
 
