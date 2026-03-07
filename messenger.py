@@ -1,4 +1,3 @@
-from datetime import datetime
 import json
 
 class User:
@@ -30,42 +29,85 @@ class Message:
       return f'Message(id={self.id}, content={self.content})'
 
 
+class Server:
+   def __init__(self, filename: str):
+      self.filename = filename
+      self.users: list[User] = []
+      self.channels: list[Channel] = []
+      self.messages: list[Message] = []
 
-with open('server.json') as file:
-   server = json.load(file)
+   def load(self):
+      with open(self.filename) as file:
+         data = json.load(file)
 
-   userslist = []
-   for user_dict in server['users']:
-      userslist.append(User(user_dict['id'], user_dict['name']))
-   server['users'] = userslist
+      for user_dict in data['users']:
+         self.users.append(User(user_dict['id'], user_dict['name']))
 
-   channelslist = []
-   for channel_dict in server['channels']:
-      channelslist.append(Channel(channel_dict['id'], channel_dict['name'], channel_dict['member_ids']))
-   server['channels'] = channelslist
+      for channel_dict in data['channels']:
+         self.channels.append(Channel(channel_dict['id'], channel_dict['name'], channel_dict['member_ids']))
 
-   messageslist = []
-   for msg_dict in server['messages']:
-      messageslist.append(Message(msg_dict['id'], msg_dict['reception_date'], msg_dict['sender_id'], msg_dict['channel'], msg_dict['content']))
-   server['messages'] = messageslist
+      for msg_dict in data['messages']:
+         self.messages.append(Message(msg_dict['id'], msg_dict['reception_date'], msg_dict['sender_id'], msg_dict['channel'], msg_dict['content']))
+
+   def save(self):
+      data = {}
+      dico_user_list = []
+      for user in self.users:
+         dico_user_list.append({'name': user.name, 'id': user.id})
+      data['users'] = dico_user_list
+
+      dico_channel_list = []
+      for channel in self.channels:
+         dico_channel_list.append({'name': channel.name, 'id': channel.id, 'member_ids': channel.member_ids})
+      data['channels'] = dico_channel_list
+
+      dico_message_list = []
+      for message in self.messages:
+         dico_message_list.append({'reception_date': message.reception_date, 'id': message.id, 'sender_id': message.sender_id, 'channel': message.channel, 'content': message.content})
+      data['messages'] = dico_message_list
+
+      with open(self.filename, 'w') as fichier:
+         json.dump(data, fichier, indent=4)
+
+   def get_users(self) -> list[User]:
+      return self.users
+
+   def get_channels(self) -> list[Channel]:
+      return self.channels
+
+   def get_messages(self) -> list[Message]:
+      return self.messages
+
+   def add_user(self, name: str) -> User:
+      newid = len(self.users) + 1
+      user = User(newid, name)
+      self.users.append(user)
+      self.save()
+      return user
+
+   def add_channel(self, name: str, member_ids: list) -> Channel:
+      newid = len(self.channels) + 1
+      channel = Channel(newid, name, member_ids)
+      self.channels.append(channel)
+      self.save()
+      return channel
+
+   def add_message(self, sender_id: int, channel_id: int, content: str) -> Message:
+      newid = len(self.messages) + 1
+      message = Message(newid, 'maintenant', sender_id, channel_id, content)
+      self.messages.append(message)
+      self.save()
+      return message
+
+   def find_channel_by_name(self, name: str):
+      for channel in self.channels:
+         if channel.name == name:
+            return channel
+      return None
 
 
-def sauvegarderjson():
-   server2 = {}
-   dico_user_list = []
-   for user in server['users']:
-      dico_user_list.append({'name': user.name, 'id': user.id})
-   server2['users'] = dico_user_list
-   dico_channel_list = []
-   for channel in server['channels']:
-      dico_channel_list.append({'name': channel.name, 'id': channel.id, 'member_ids': channel.member_ids})
-   server2['channels'] = dico_channel_list
-   dico_message_list = []
-   for message in server['messages']:
-      dico_message_list.append({'reception_date': message.reception_date, 'id': message.id, 'sender_id': message.sender_id, 'channel': message.channel, 'content': message.content})
-   server2['messages'] = dico_message_list
-   with open('server.json', 'w') as fichier:
-      json.dump(server2, fichier, indent=4)
+server = Server('server.json')
+server.load()
 
 
 def f():
@@ -83,7 +125,7 @@ def f():
    elif choice == 'g':
      affichergroupe()
    elif choice == 'm':
-     for message in server['messages']:
+     for message in server.get_messages():
         print(message)
      print('r. retour menu')
      choice = input('Choisir une option: ')
@@ -91,13 +133,12 @@ def f():
          f()
    elif choice == 's':
       sendmessage()
-
    else:
         print('Option inconnue:', choice)
 
 
 def afficherusers():
-    for user in server['users']:
+    for user in server.get_users():
         print(user)
     print('r. retour menu')
     print('a. ajouter un utilisateur')
@@ -106,13 +147,11 @@ def afficherusers():
         f()
     elif choice == 'a':
         nom = input('nom du user: ')
-        newid = len(server['users']) + 1
-        server['users'].append(User(newid, nom))
-        sauvegarderjson()
+        server.add_user(nom)
         f()
 
 def affichergroupe():
-   for channel in server['channels']:
+   for channel in server.get_channels():
         print(channel.name, channel.member_ids)
    print('r. retour menu')
    print('a. ajouter groupe')
@@ -120,38 +159,28 @@ def affichergroupe():
    if choice == 'r':
      f()
    elif choice == 'a':
-      nom2 = input('nom du groupe: ')
-      newid2 = len(server['channels']) + 1
+      nom = input('nom du groupe: ')
       nb = int(input('nombre de personnes dans le groupe: '))
       member_ids = []
       for i in range(nb):
          x = int(input('id utilisateur: '))
          member_ids.append(x)
-      server['channels'].append(Channel(newid2, nom2, member_ids))
-      sauvegarderjson()
+      server.add_channel(nom, member_ids)
       f()
-
-def findid(x):
-    for channel in server['channels']:
-      if channel.name == x:
-         return channel.id
-    return None
 
 
 def sendmessage():
-    for channel in server['channels']:
+    for channel in server.get_channels():
        print(channel.name)
     choice = input('Choisir un groupe: ')
     mess = input('tapez un message: ')
     uid = int(input('votre id: '))
-    chid = findid(choice)
-    if chid is None:
+    ch = server.find_channel_by_name(choice)
+    if ch is None:
        print('groupe non trouvé')
        f()
        return
-    id = len(server['messages']) + 1
-    server['messages'].append(Message(id, 'maintenant', uid, chid, mess))
-    sauvegarderjson()
+    server.add_message(uid, ch.id, mess)
     f()
 
 
